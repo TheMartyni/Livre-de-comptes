@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#534AB7"/>
+  <title>Mes Prix</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <style>
+    :root {
+      --color-bg: #ffffff;
+      --color-bg2: #f5f5f3;
+      --color-bg3: #eeece6;
+      --color-txt: #1a1a1a;
+      --color-txt2: #6b6b6b;
+      --color-txt3: #a0a0a0;
+      --color-border: rgba(0,0,0,0.12);
+      --color-border2: rgba(0,0,0,0.22);
+      --r-md: 8px;
+      --r-lg: 12px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-bg: #1c1c1e;
+        --color-bg2: #2c2c2e;
+        --color-bg3: #3a3a3c;
+        --color-txt: #f2f2f7;
+        --color-txt2: #aeaeb2;
+        --color-txt3: #636366;
+        --color-border: rgba(255,255,255,0.12);
+        --color-border2: rgba(255,255,255,0.22);
+      }
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font);background:var(--color-bg3);color:var(--color-txt);min-height:100vh}
+    .app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--color-bg);display:flex;flex-direction:column;position:relative}
+    .topbar{padding:14px 16px;background:var(--color-bg);border-bottom:0.5px solid var(--color-border);display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
+    .topbar h1{font-size:17px;font-weight:500;flex:1}
+    .btn-icon{width:36px;height:36px;border-radius:var(--r-md);border:0.5px solid var(--color-border2);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--color-txt);flex-shrink:0}
+    .btn-icon:hover{background:var(--color-bg2)}
+    .btn-icon i{font-size:18px}
+    .content{flex:1;padding:12px;overflow-y:auto}
+    .search-bar{display:flex;align-items:center;gap:8px;background:var(--color-bg2);border-radius:var(--r-md);padding:0 12px;margin-bottom:12px;border:0.5px solid var(--color-border)}
+    .search-bar i{color:var(--color-txt2);font-size:16px}
+    .search-bar input{flex:1;border:none;background:transparent;padding:10px 0;font-size:14px;color:var(--color-txt);outline:none}
+    .cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+    .cat-btn{padding:5px 11px;border-radius:20px;border:0.5px solid var(--color-border);background:var(--color-bg2);font-size:12px;cursor:pointer;color:var(--color-txt2)}
+    .cat-btn.active{background:#EEEDFE;border-color:#AFA9EC;color:#3C3489}
+    .subcats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+    .subcat-btn{padding:4px 10px;border-radius:20px;border:0.5px solid var(--color-border);background:transparent;font-size:11px;cursor:pointer;color:var(--color-txt2)}
+    .subcat-btn.active{background:#E1F5EE;border-color:#5DCAA5;color:#085041}
+    .product-list{display:flex;flex-direction:column;gap:8px}
+    .product-card{background:var(--color-bg);border:0.5px solid var(--color-border);border-radius:var(--r-lg);padding:12px 14px;cursor:pointer;display:flex;align-items:center;gap:12px}
+    .product-card:hover{border-color:var(--color-border2)}
+    .p-emoji{font-size:26px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--color-bg2);border-radius:var(--r-md);flex-shrink:0}
+    .p-info{flex:1;min-width:0}
+    .p-info .name{font-size:15px;font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .p-info .meta{font-size:12px;color:var(--color-txt2)}
+    .empty-state{text-align:center;padding:40px 20px;color:var(--color-txt2)}
+    .empty-state i{font-size:40px;margin-bottom:12px;display:block;color:var(--color-txt3)}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:10}
+    .modal{background:var(--color-bg);border-radius:var(--r-lg) var(--r-lg) 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:20px 16px 36px}
+    .modal h2{font-size:17px;font-weight:500;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+    .field{margin-bottom:14px}
+    .field label{font-size:12px;color:var(--color-txt2);margin-bottom:4px;display:block}
+    .field input,.field select{width:100%;border:0.5px solid var(--color-border2);border-radius:var(--r-md);padding:9px 11px;font-size:14px;background:var(--color-bg);color:var(--color-txt);font-family:var(--font)}
+    .field input:focus,.field select:focus{outline:none;border-color:#AFA9EC}
+    .toggle-row{display:flex;gap:6px;margin-bottom:14px}
+    .toggle-btn{flex:1;padding:8px;border-radius:var(--r-md);border:0.5px solid var(--color-border);background:var(--color-bg2);font-size:13px;cursor:pointer;color:var(--color-txt2)}
+    .toggle-btn.active{background:#EEEDFE;border-color:#AFA9EC;color:#3C3489;font-weight:500}
+    .price-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .btn-primary{width:100%;padding:11px;border-radius:var(--r-md);border:none;background:#534AB7;color:#fff;font-size:15px;font-weight:500;cursor:pointer;margin-top:6px}
+    .btn-primary:hover{background:#3C3489}
+    .btn-secondary{background:transparent;border:0.5px solid var(--color-border2);color:var(--color-txt);border-radius:var(--r-md);padding:9px 16px;font-size:14px;cursor:pointer}
+    .suggest-list{border:0.5px solid var(--color-border2);border-radius:var(--r-md);margin-top:-10px;margin-bottom:14px;overflow:hidden}
+    .suggest-item{padding:10px 12px;font-size:14px;cursor:pointer;border-bottom:0.5px solid var(--color-border);display:flex;align-items:center;gap:8px}
+    .suggest-item:last-child{border-bottom:none}
+    .suggest-item:hover{background:var(--color-bg2)}
+    .suggest-item .scat{font-size:11px;color:var(--color-txt2)}
+    .shop-suggest{border:0.5px solid var(--color-border2);border-radius:0 0 var(--r-md) var(--r-md);overflow:hidden;margin-top:-1px;background:var(--color-bg);position:relative;z-index:5}
+    .shop-suggest-item{padding:9px 12px;font-size:14px;cursor:pointer;border-bottom:0.5px solid var(--color-border);display:flex;align-items:center;gap:8px;color:var(--color-txt)}
+    .shop-suggest-item:last-child{border-bottom:none}
+    .shop-suggest-item:hover{background:var(--color-bg2)}
+    .shop-suggest-item i{font-size:14px;color:var(--color-txt2)}
+    .detail-header{margin-bottom:16px;display:flex;align-items:center;gap:12px}
+    .detail-emoji{font-size:34px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;background:var(--color-bg2);border-radius:var(--r-md);flex-shrink:0;cursor:pointer}
+    .detail-emoji:hover{background:var(--color-bg3)}
+    .detail-title h2{font-size:18px;font-weight:500;margin-bottom:3px}
+    .detail-title .cats-path{font-size:12px;color:var(--color-txt2)}
+    .unit-group{margin-bottom:14px;border:0.5px solid var(--color-border);border-radius:var(--r-lg);overflow:hidden}
+    .unit-group-header{padding:8px 12px;background:var(--color-bg2);font-size:12px;font-weight:500;color:var(--color-txt2);border-bottom:0.5px solid var(--color-border)}
+    .price-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+    .price-table th{text-align:left;padding:7px 8px;font-size:11px;font-weight:500;color:var(--color-txt2);border-bottom:0.5px solid var(--color-border)}
+    .price-table td{padding:9px 8px;border-bottom:0.5px solid var(--color-border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .price-table tr:last-child td{border-bottom:none}
+    .best{color:#0F6E56;font-weight:500}
+    .worst{color:#993C1D}
+    .chart-wrap{margin-bottom:16px}
+    .chart-wrap h3{font-size:13px;color:var(--color-txt2);margin-bottom:8px;font-weight:400}
+    .section-title{font-size:11px;font-weight:500;color:var(--color-txt2);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 8px}
+    .back-btn{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--color-txt2);cursor:pointer;margin-bottom:14px;background:none;border:none;padding:0}
+    .back-btn:hover{color:var(--color-txt)}
+    .emoji-picker{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow-y:auto;border:0.5px solid var(--color-border2);border-radius:var(--r-md);padding:8px;margin-bottom:14px}
+    .emoji-opt{font-size:22px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;border:0.5px solid transparent}
+    .emoji-opt:hover{background:var(--color-bg2)}
+    .emoji-opt.selected{border-color:#AFA9EC;background:#EEEDFE}
+    .inline-add{background:var(--color-bg2);border-radius:var(--r-lg);padding:14px;border:0.5px solid var(--color-border)}
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <h1 id="topbar-title">Mes prix</h1>
+    <button class="btn-icon" onclick="exportData()" title="Exporter"><i class="ti ti-download"></i></button>
+    <button class="btn-icon" onclick="document.getElementById('file-import').click()" title="Importer"><i class="ti ti-upload"></i></button>
+    <input type="file" id="file-import" accept=".json" style="display:none" onchange="importData(this)"/>
+    <button class="btn-icon" id="btn-add" title="Ajouter"><i class="ti ti-plus"></i></button>
+  </div>
+  <div class="content" id="main-content"></div>
+</div>
+<script>
+const CATEGORIES = [
+  { label: "🥦 Fruits & Légumes", subs: ["Fruits","Légumes feuilles","Légumes racines","Légumes fruits","Champignons"] },
+  { label: "🥩 Viandes",          subs: ["Bœuf","Porc","Volaille","Agneau","Charcuterie"] },
+  { label: "🐟 Poissons & Fruits de mer", subs: ["Poissons frais","Poissons surgelés","Fruits de mer","Conserves poisson"] },
+  { label: "🥛 Produits laitiers", subs: ["Fromages","Yaourts","Laits","Crèmes & Beurres"] },
+  { label: "🥚 Œufs",             subs: ["Œufs"] },
+  { label: "🥫 Épicerie salée",   subs: ["Conserves","Pâtes & Riz","Sauces","Soupes","Condiments"] },
+  { label: "🍬 Épicerie sucrée",  subs: ["Biscuits","Confitures","Chocolat","Céréales"] },
+  { label: "🥖 Boulangerie",      subs: ["Pain","Viennoiseries","Pâtisseries"] },
+  { label: "🧴 Hygiène",          subs: ["Soins","Cosmétiques","Hygiène buccale"] },
+  { label: "🧹 Entretien",        subs: ["Lessive","Nettoyants","Vaisselle"] },
+  { label: "➕ Autre",            subs: ["Autre"] }
+];
+
+const UNITS = ["kg","g","L","cL","mL","unité","lot"];
+
+const EMOJIS = [
+  "🍎","🍏","🍊","🍋","🍌","🍍","🥭","🍑","🍒","🍓","🫐","🥝","🍅","🫒","🥥",
+  "🥑","🍆","🥔","🥕","🌽","🌶️","🫑","🥒","🥬","🥦","🧄","🧅","🍄","🥜","🫘","🌰",
+  "🍞","🥐","🥖","🫓","🥨","🥯","🧀","🥚","🍳","🧈","🥞","🧇",
+  "🥓","🥩","🍗","🍖","🌭","🍔","🍟","🍕","🫔","🥙","🧆","🌮","🌯",
+  "🥗","🥘","🫕","🍝","🍜","🍲","🍛","🍣","🍱","🥟","🦪","🍤","🍙","🍚","🍘","🍥",
+  "🥫","🫙","🧂","🫚",
+  "🍦","🍧","🍨","🍩","🍪","🎂","🍰","🧁","🥮","🍫","🍬","🍭","🍮","🍯",
+  "🧃","🥛","🍼","☕","🫖","🍵","🧋","🥤","🧊","🍷","🫗","🍸","🍹","🍺","🥂","🍾","🧉",
+  "🍽️","🥄","🔪","🛒","📦","🏷️"
+];
+
+const COLORS = ['#534AB7','#0F6E56','#993C1D','#185FA5','#854F0B','#993356'];
+
+// ── Stockage ──────────────────────────────────────────────
+function loadData()   { try { return JSON.parse(localStorage.getItem('prixdb2') || '[]'); } catch { return []; } }
+function saveData(d)  { localStorage.setItem('prixdb2', JSON.stringify(d)); }
+function loadEmojis() { try { return JSON.parse(localStorage.getItem('prixemoji') || '{}'); } catch { return {}; } }
+function saveEmojis(e){ localStorage.setItem('prixemoji', JSON.stringify(e)); }
+
+let db       = loadData();
+let emojiMap = loadEmojis();
+
+// État de l'app
+let selectedProduct    = null;
+let activeCatIdx       = null;   // index dans CATEGORIES, null = tous
+let activeSubcat       = null;   // string sous-catégorie
+let searchQ            = '';
+let activeChart        = null;
+let selectedModalEmoji = '🛒';
+
+// ── Helpers ───────────────────────────────────────────────
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function getProducts() {
+  const map = {};
+  db.forEach(e => {
+    if (!map[e.productId]) map[e.productId] = { id: e.productId, name: e.name, cat: e.cat, catIdx: e.catIdx, subcat: e.subcat, entries: [] };
+    map[e.productId].entries.push(e);
+  });
+  return Object.values(map);
+}
+
+function getAllShops() {
+  return [...new Set(db.map(e => e.shop))].sort((a, b) => a.localeCompare(b));
+}
+
+function getEmoji(pid) { return emojiMap[pid] || '🛒'; }
+
+// ── Export / Import ───────────────────────────────────────
+function exportData() {
+  const blob = new Blob([JSON.stringify({ db, emojiMap }, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'mes-prix-' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const payload = JSON.parse(e.target.result);
+      if (payload.db)       { db = payload.db; saveData(db); }
+      if (payload.emojiMap) { emojiMap = payload.emojiMap; saveEmojis(emojiMap); }
+      alert('Données importées !');
+      renderHome();
+    } catch { alert('Fichier invalide.'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// ── Auto-complétion enseignes ─────────────────────────────
+function suggestShops(inputId, suggestId, q) {
+  const div   = document.getElementById(suggestId);
+  if (!div) return;
+  const shops = getAllShops().filter(s => !q || s.toLowerCase().includes(q.toLowerCase()));
+  if (!shops.length) { div.innerHTML = ''; return; }
+  div.innerHTML = '<div class="shop-suggest">' +
+    shops.map((s, i) =>
+      `<div class="shop-suggest-item" data-shop="${i}" onclick="pickShop('${inputId}','${suggestId}',${i})">` +
+      `<i class="ti ti-building-store"></i>${s}</div>`
+    ).join('') + '</div>';
+  // stocker les valeurs dans un tableau temporaire accessible via closure
+  div._shops = shops;
+}
+
+function pickShop(inputId, suggestId, idx) {
+  const div = document.getElementById(suggestId);
+  const inp = document.getElementById(inputId);
+  if (div && div._shops && inp) inp.value = div._shops[idx];
+  if (div) div.innerHTML = '';
+}
+
+// ── Vue principale ────────────────────────────────────────
+function renderHome() {
+  selectedProduct = null;
+  document.getElementById('topbar-title').textContent = 'Mes prix';
+  document.getElementById('btn-add').onclick = () => openAdd();
+
+  const products = getProducts();
+  let filtered   = products;
+
+  if (activeCatIdx !== null) {
+    const catLabel = CATEGORIES[activeCatIdx].label;
+    filtered = filtered.filter(p => p.cat === catLabel);
+  }
+  if (activeSubcat) {
+    filtered = filtered.filter(p => p.subcat === activeSubcat);
+  }
+  if (searchQ) {
+    filtered = filtered.filter(p => p.name.toLowerCase().includes(searchQ.toLowerCase()));
+  }
+
+  // Boutons catégories — on passe l'index numérique dans onclick, pas la string
+  const catBtns = CATEGORIES.map((c, i) =>
+    `<button class="cat-btn${activeCatIdx === i ? ' active' : ''}" onclick="selectCat(${i})">${c.label}</button>`
+  ).join('');
+
+  // Boutons sous-catégories
+  let subcatHTML = '';
+  if (activeCatIdx !== null) {
+    const subs = CATEGORIES[activeCatIdx].subs;
+    if (subs.length > 1) {
+      subcatHTML = '<div class="subcats">' +
+        subs.map((s, si) =>
+          `<button class="subcat-btn${activeSubcat === s ? ' active' : ''}" onclick="selectSubcat(${si})">${s}</button>`
+        ).join('') + '</div>';
+    }
+  }
+
+  // Cartes produits
+  let cardsHTML = '';
+  if (!filtered.length) {
+    cardsHTML = `<div class="empty-state"><i class="ti ti-shopping-cart"></i><p>Aucun article.<br>Appuyez sur <strong>+</strong> pour commencer.</p></div>`;
+  } else {
+    filtered.forEach(p => {
+      const prices = p.entries.map(e => e.pricePerUnit);
+      const best   = Math.min(...prices).toFixed(2);
+      const worst  = Math.max(...prices).toFixed(2);
+      const units  = [...new Set(p.entries.map(e => e.unit))].join(', ');
+      const n      = p.entries.length;
+      cardsHTML += `<div class="product-card" onclick="openDetail('${p.id}')">
+        <div class="p-emoji">${getEmoji(p.id)}</div>
+        <div class="p-info">
+          <div class="name">${p.name}</div>
+          <div class="meta">${p.cat.split(' ').slice(1).join(' ')} · ${n} prix · ${units}</div>
+        </div>
+      </div>`;
+    });
+  }
+
+  // Si la page home est déjà affichée, on ne reconstruit que les parties
+  // dynamiques pour préserver le focus du champ de recherche
+  const existingSearch = document.getElementById('search-input');
+  if (existingSearch) {
+    document.getElementById('cats-bar').innerHTML =
+      `<button class="cat-btn${activeCatIdx === null ? ' active' : ''}" onclick="selectCat(null)">Tous</button>${catBtns}`;
+    document.getElementById('subcats-bar').innerHTML = subcatHTML;
+    document.getElementById('product-list').innerHTML = cardsHTML;
+    return;
+  }
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="search-bar">
+      <i class="ti ti-search"></i>
+      <input type="text" id="search-input" placeholder="Rechercher un article..."
+        value="${searchQ.replace(/"/g,'&quot;')}"
+        oninput="searchQ=this.value;renderHome()"/>
+    </div>
+    <div class="cats" id="cats-bar">
+      <button class="cat-btn${activeCatIdx === null ? ' active' : ''}" onclick="selectCat(null)">Tous</button>
+      ${catBtns}
+    </div>
+    <div id="subcats-bar">${subcatHTML}</div>
+    <div class="product-list" id="product-list">${cardsHTML}</div>
+  `;
+}
+
+// Fonctions de sélection de filtre — séparées du HTML pour éviter les problèmes d'encodage
+function selectCat(idx) {
+  activeCatIdx = idx;
+  activeSubcat = null;
+  renderHome();
+}
+
+function selectSubcat(si) {
+  const s = activeCatIdx !== null ? CATEGORIES[activeCatIdx].subs[si] : null;
+  if (!s) return;
+  activeSubcat = (activeSubcat === s) ? null : s;
+  renderHome();
+}
+
+// ── Vue détail produit ────────────────────────────────────
+function openDetail(id) {
+  selectedProduct = id;
+  renderDetail();
+}
+
+function renderDetail() {
+  if (activeChart) { activeChart.destroy(); activeChart = null; }
+  const products = getProducts();
+  const p        = products.find(x => x.id === selectedProduct);
+  if (!p) return renderHome();
+
+  document.getElementById('topbar-title').textContent = p.name;
+  document.getElementById('btn-add').onclick = () => openAdd(selectedProduct);
+
+  // Grouper par unité
+  const byUnit = {};
+  p.entries.forEach(e => {
+    if (!byUnit[e.unit]) byUnit[e.unit] = [];
+    byUnit[e.unit].push(e);
+  });
+
+  let tablesHTML = '';
+  Object.entries(byUnit).forEach(([unit, entries]) => {
+    const sorted = [...entries].sort((a, b) => a.pricePerUnit - b.pricePerUnit);
+    const best   = sorted[0]?.pricePerUnit;
+    const worst  = sorted[sorted.length - 1]?.pricePerUnit;
+    const rows   = sorted.map(e => {
+      const isBest  = e.pricePerUnit === best;
+      const isWorst = e.pricePerUnit === worst && sorted.length > 1;
+      return `<tr>
+        <td style="width:38%">${e.shop}</td>
+        <td class="${isBest ? 'best' : isWorst ? 'worst' : ''}" style="width:32%">${e.pricePerUnit.toFixed(2)}€/${unit}</td>
+        <td style="width:20%;color:var(--color-txt2)">${new Date(e.date + 'T12:00:00').toLocaleDateString('fr-FR')}</td>
+        <td style="width:10%"><button onclick="deleteEntry('${e.id}')" style="background:none;border:none;cursor:pointer;color:var(--color-txt2)"><i class="ti ti-trash" style="font-size:14px"></i></button></td>
+      </tr>`;
+    }).join('');
+    tablesHTML += `<div class="unit-group">
+      <div class="unit-group-header">Prix au ${unit}</div>
+      <table class="price-table">
+        <thead><tr><th>Enseigne</th><th>Prix / ${unit}</th><th>Date</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  });
+
+  // Données graphique
+  const hasChart   = p.entries.length > 1;
+  const byShopUnit = {};
+  p.entries.forEach(e => {
+    const key = `${e.shop} (${e.unit})`;
+    if (!byShopUnit[key]) byShopUnit[key] = [];
+    byShopUnit[key].push({ x: e.date, y: e.pricePerUnit });
+  });
+
+  // Unité par défaut du formulaire = unité la plus utilisée
+  const unitCounts = {};
+  p.entries.forEach(e => { unitCounts[e.unit] = (unitCounts[e.unit] || 0) + 1; });
+  const defaultUnit = Object.entries(unitCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'kg';
+
+  document.getElementById('main-content').innerHTML = `
+    <button class="back-btn" onclick="renderHome()"><i class="ti ti-arrow-left"></i> Retour</button>
+    <div class="detail-header">
+      <div class="detail-emoji" onclick="openEmojiPicker('${p.id}')" title="Changer l'emoji">${getEmoji(p.id)}</div>
+      <div class="detail-title">
+        <h2>${p.name}</h2>
+        <div class="cats-path">${p.cat} › ${p.subcat}</div>
+      </div>
+    </div>
+    <div class="section-title">Comparaison des prix</div>
+    ${tablesHTML}
+    ${hasChart ? `<div class="chart-wrap"><h3>Évolution des prix dans le temps</h3><canvas id="priceChart" height="150"></canvas></div>` : ''}
+    <div class="section-title">Ajouter un prix</div>
+    <div class="inline-add">
+      <div class="field">
+        <label>Enseigne / lieu</label>
+        <input type="text" id="il-shop" placeholder="Ex: Carrefour, Marché..." autocomplete="off"
+          oninput="suggestShops('il-shop','il-shop-suggest',this.value)"
+          onfocus="suggestShops('il-shop','il-shop-suggest',this.value)"/>
+        <div id="il-shop-suggest"></div>
+      </div>
+      <div class="field"><label>Date</label><input type="date" id="il-date" value="${new Date().toISOString().split('T')[0]}"/></div>
+      <div class="field"><label>Unité</label>
+        <select id="il-unit">${UNITS.map(u => `<option value="${u}"${u === defaultUnit ? ' selected' : ''}>${u}</option>`).join('')}</select>
+      </div>
+      <div class="section-title" style="margin-top:4px">Saisie du prix</div>
+      <div class="toggle-row">
+        <button class="toggle-btn active" id="il-t1" onclick="setToggle('il','calc')">Prix + quantité</button>
+        <button class="toggle-btn" id="il-t2" onclick="setToggle('il','direct')">Prix direct</button>
+      </div>
+      <div id="il-calc-fields" class="price-row">
+        <div class="field"><label>Prix total (€)</label><input type="number" id="il-total" step="0.01" placeholder="2.50"/></div>
+        <div class="field"><label>Quantité</label><input type="number" id="il-qty" step="0.001" placeholder="0.5"/></div>
+      </div>
+      <div id="il-direct-fields" style="display:none">
+        <div class="field"><label>Prix / unité (€)</label><input type="number" id="il-ppunit" step="0.01" placeholder="5.00"/></div>
+      </div>
+      <button class="btn-primary" onclick="saveInlineEntry('${p.id}')">Enregistrer ce prix</button>
+    </div>
+  `;
+
+  if (hasChart) {
+    const datasets = Object.entries(byShopUnit).map(([label, pts], i) => ({
+      label,
+      data: [...pts].sort((a, b) => new Date(a.x) - new Date(b.x)),
+      borderColor: COLORS[i % COLORS.length],
+      backgroundColor: COLORS[i % COLORS.length] + '33',
+      tension: .3, pointRadius: 5, pointHoverRadius: 7
+    }));
+    setTimeout(() => {
+      const ctx = document.getElementById('priceChart');
+      if (!ctx) return;
+      activeChart = new Chart(ctx, {
+        type: 'line',
+        data: { datasets },
+        options: {
+          responsive: true,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { font: { size: 11 }, boxWidth: 12 } } },
+          scales: {
+            x: { type: 'time', time: { unit: 'day', displayFormats: { day: 'dd/MM/yy' } }, adapters: { date: {} }, grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: { ticks: { callback: v => v.toFixed(2) + '€', font: { size: 10 } }, grid: { color: 'rgba(128,128,128,.1)' } }
+          }
+        }
+      });
+    }, 150);
+  }
+}
+
+// ── Sélecteur d'emoji ─────────────────────────────────────
+function openEmojiPicker(productId) {
+  const current = getEmoji(productId);
+  const modal   = document.createElement('div');
+  modal.className = 'modal-bg';
+  modal.id        = 'emoji-modal';
+  modal.innerHTML = `<div class="modal">
+    <h2>Choisir un emoji</h2>
+    <div class="emoji-picker" id="epicker"></div>
+    <button class="btn-secondary" style="width:100%" onclick="closeModal('emoji-modal')">Annuler</button>
+  </div>`;
+  document.getElementById('app').appendChild(modal);
+  const picker = document.getElementById('epicker');
+  EMOJIS.forEach(e => {
+    const d = document.createElement('div');
+    d.className = 'emoji-opt' + (e === current ? ' selected' : '');
+    d.textContent = e;
+    d.onclick = () => pickEmoji(productId, e);
+    picker.appendChild(d);
+  });
+}
+
+function pickEmoji(productId, emoji) {
+  emojiMap[productId] = emoji;
+  saveEmojis(emojiMap);
+  closeModal('emoji-modal');
+  renderDetail();
+}
+
+// ── Modale d'ajout ────────────────────────────────────────
+function openAdd(productId = null) {
+  const today    = new Date().toISOString().split('T')[0];
+  const products = getProducts();
+  const p        = productId ? products.find(x => x.id === productId) : null;
+  selectedModalEmoji = '🛒';
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-bg';
+  modal.id        = 'add-modal';
+
+  const catOptions = CATEGORIES.map((c, i) => `<option value="${i}">${c.label}</option>`).join('');
+
+  modal.innerHTML = `<div class="modal">
+    <h2><i class="ti ti-plus"></i> ${p ? 'Nouveau prix — ' + p.name : 'Nouvel article'}</h2>
+    ${!p ? `
+      <div class="field"><label>Nom de l'article</label>
+        <input type="text" id="m-name" placeholder="Ex: Tomates cœur de bœuf"
+          oninput="suggestProducts(this.value)" autocomplete="off"/>
+      </div>
+      <div id="m-suggest"></div>
+      <div class="field"><label>Catégorie</label>
+        <select id="m-cat" onchange="updateSubcats()">
+          <option value="">Choisir...</option>${catOptions}
+        </select>
+      </div>
+      <div class="field"><label>Sous-catégorie</label>
+        <select id="m-subcat"><option value="">Choisir d'abord la catégorie</option></select>
+      </div>
+      <div class="field"><label>Emoji (optionnel)</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div id="m-emoji-preview" style="font-size:26px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--color-bg2);border-radius:var(--r-md);border:0.5px solid var(--color-border2)">🛒</div>
+          <button class="btn-secondary" onclick="toggleEmojiInModal()">Choisir un emoji</button>
+        </div>
+      </div>
+      <div id="m-emoji-grid" style="display:none" class="emoji-picker"></div>
+    ` : `<input type="hidden" id="m-pid" value="${productId}"/>`}
+    <div class="field">
+      <label>Enseigne / lieu</label>
+      <input type="text" id="m-shop" placeholder="Ex: Lidl, Marché du Quercy..." autocomplete="off"
+        oninput="suggestShops('m-shop','m-shop-suggest',this.value)"
+        onfocus="suggestShops('m-shop','m-shop-suggest',this.value)"/>
+      <div id="m-shop-suggest"></div>
+    </div>
+    <div class="field"><label>Date</label><input type="date" id="m-date" value="${today}"/></div>
+    <div class="field"><label>Unité</label>
+      <select id="m-unit">${UNITS.map(u => `<option value="${u}">${u}</option>`).join('')}</select>
+    </div>
+    <div class="section-title" style="margin-top:0">Saisie du prix</div>
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="m-t1" onclick="setToggle('m','calc')">Prix + quantité</button>
+      <button class="toggle-btn" id="m-t2" onclick="setToggle('m','direct')">Prix direct</button>
+    </div>
+    <div id="m-calc-fields" class="price-row">
+      <div class="field"><label>Prix total (€)</label><input type="number" id="m-total" step="0.01" placeholder="2.50"/></div>
+      <div class="field"><label>Quantité</label><input type="number" id="m-qty" step="0.001" placeholder="0.5"/></div>
+    </div>
+    <div id="m-direct-fields" style="display:none">
+      <div class="field"><label>Prix / unité (€)</label><input type="number" id="m-ppunit" step="0.01" placeholder="5.00"/></div>
+    </div>
+    <button class="btn-primary" onclick="saveEntry()">Enregistrer</button>
+    <button class="btn-secondary" style="width:100%;margin-top:8px" onclick="closeModal('add-modal')">Annuler</button>
+  </div>`;
+
+  document.getElementById('app').appendChild(modal);
+
+  // Remplir la grille d'emojis via JS pour éviter les problèmes d'encodage
+  if (!p) {
+    const grid = document.getElementById('m-emoji-grid');
+    EMOJIS.forEach(e => {
+      const d = document.createElement('div');
+      d.className  = 'emoji-opt';
+      d.textContent = e;
+      d.onclick    = () => selectModalEmoji(e);
+      grid.appendChild(d);
+    });
+  }
+}
+
+function toggleEmojiInModal() {
+  const g = document.getElementById('m-emoji-grid');
+  if (g) g.style.display = g.style.display === 'none' ? 'flex' : 'none';
+}
+
+function selectModalEmoji(e) {
+  selectedModalEmoji = e;
+  const prev = document.getElementById('m-emoji-preview');
+  if (prev) prev.textContent = e;
+  document.querySelectorAll('#m-emoji-grid .emoji-opt').forEach(el => el.classList.toggle('selected', el.textContent === e));
+  const g = document.getElementById('m-emoji-grid');
+  if (g) g.style.display = 'none';
+}
+
+function closeModal(id) { const m = document.getElementById(id); if (m) m.remove(); }
+
+function updateSubcats() {
+  const sel    = document.getElementById('m-cat');
+  const target = document.getElementById('m-subcat');
+  if (!sel || !target) return;
+  const idx = parseInt(sel.value);
+  if (isNaN(idx)) { target.innerHTML = '<option value="">Choisir d\'abord la catégorie</option>'; return; }
+  target.innerHTML = CATEGORIES[idx].subs.map(s => `<option value="${s}">${s}</option>`).join('');
+}
+
+function suggestProducts(q) {
+  const div = document.getElementById('m-suggest');
+  if (!div) return;
+  if (!q || q.length < 2) { div.innerHTML = ''; return; }
+  const matches = getProducts().filter(p => p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 5);
+  if (!matches.length) { div.innerHTML = ''; return; }
+  // Construire via DOM pour éviter les problèmes d'encodage
+  const list = document.createElement('div');
+  list.className = 'suggest-list';
+  matches.forEach(p => {
+    const item = document.createElement('div');
+    item.className = 'suggest-item';
+    item.innerHTML = `<span>${getEmoji(p.id)}</span><span style="flex:1">${p.name}</span><span class="scat">${p.subcat}</span>`;
+    item.onclick = () => { closeModal('add-modal'); openAdd(p.id); };
+    list.appendChild(item);
+  });
+  div.innerHTML = '';
+  div.appendChild(list);
+}
+
+function setToggle(prefix, mode) {
+  const t1 = document.getElementById(prefix + '-t1');
+  const t2 = document.getElementById(prefix + '-t2');
+  const cf = document.getElementById(prefix + '-calc-fields');
+  const df = document.getElementById(prefix + '-direct-fields');
+  if (mode === 'calc') { t1.classList.add('active'); t2.classList.remove('active'); cf.style.display = 'grid'; df.style.display = 'none'; }
+  else                 { t2.classList.add('active'); t1.classList.remove('active'); cf.style.display = 'none';  df.style.display = 'block'; }
+}
+
+function saveInlineEntry(productId) {
+  const shop = document.getElementById('il-shop')?.value.trim();
+  const date = document.getElementById('il-date')?.value;
+  const unit = document.getElementById('il-unit')?.value;
+  if (!shop) return alert('Veuillez indiquer l\'enseigne.');
+  const isCalc = document.getElementById('il-t1')?.classList.contains('active');
+  let pricePerUnit;
+  if (isCalc) {
+    const total = parseFloat(document.getElementById('il-total')?.value);
+    const qty   = parseFloat(document.getElementById('il-qty')?.value);
+    if (!total || !qty) return alert('Remplissez le prix et la quantité.');
+    pricePerUnit = total / qty;
+  } else {
+    pricePerUnit = parseFloat(document.getElementById('il-ppunit')?.value);
+    if (!pricePerUnit) return alert('Remplissez le prix.');
+  }
+  const p = getProducts().find(x => x.id === productId);
+  db.push({ id: uid(), productId, name: p.name, cat: p.cat, catIdx: p.catIdx, subcat: p.subcat, unit, shop, date, pricePerUnit });
+  saveData(db);
+  renderDetail();
+}
+
+function deleteEntry(id) {
+  if (!confirm('Supprimer cette entrée ?')) return;
+  db = db.filter(e => e.id !== id);
+  saveData(db);
+  const remaining = db.filter(e => e.productId === selectedProduct);
+  if (!remaining.length) renderHome(); else renderDetail();
+}
+
+function saveEntry() {
+  const pid  = document.getElementById('m-pid');
+  const shop = document.getElementById('m-shop')?.value.trim();
+  const date = document.getElementById('m-date')?.value;
+  const unit = document.getElementById('m-unit')?.value;
+  if (!shop) return alert('Veuillez indiquer l\'enseigne.');
+  const isCalc = document.getElementById('m-t1')?.classList.contains('active');
+  let pricePerUnit, productId, name, cat, catIdx, subcat;
+
+  if (pid) {
+    productId = pid.value;
+    const p   = getProducts().find(x => x.id === productId);
+    name = p.name; cat = p.cat; catIdx = p.catIdx; subcat = p.subcat;
+  } else {
+    name   = document.getElementById('m-name')?.value.trim();
+    const catSel = document.getElementById('m-cat');
+    catIdx = catSel ? parseInt(catSel.value) : NaN;
+    subcat = document.getElementById('m-subcat')?.value;
+    if (!name) return alert('Veuillez nommer l\'article.');
+    if (isNaN(catIdx) || !subcat) return alert('Veuillez choisir une catégorie.');
+    cat = CATEGORIES[catIdx].label;
+    const existing = getProducts().find(p => p.name.toLowerCase() === name.toLowerCase());
+    productId = existing ? existing.id : uid();
+    if (!existing && selectedModalEmoji !== '🛒') { emojiMap[productId] = selectedModalEmoji; saveEmojis(emojiMap); }
+  }
+
+  if (isCalc) {
+    const total = parseFloat(document.getElementById('m-total')?.value);
+    const qty   = parseFloat(document.getElementById('m-qty')?.value);
+    if (!total || !qty) return alert('Remplissez le prix et la quantité.');
+    pricePerUnit = total / qty;
+  } else {
+    pricePerUnit = parseFloat(document.getElementById('m-ppunit')?.value);
+    if (!pricePerUnit) return alert('Remplissez le prix.');
+  }
+
+  db.push({ id: uid(), productId, name, cat, catIdx, subcat, unit, shop, date, pricePerUnit });
+  saveData(db);
+  closeModal('add-modal');
+  selectedProduct = productId;
+  openDetail(productId);
+}
+
+// ── Démarrage ─────────────────────────────────────────────
+renderHome();
+</script>
+</body>
+</html>
